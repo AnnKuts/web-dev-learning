@@ -1,0 +1,108 @@
+{
+    "dataset": {
+        "sqlite_version": "3.51.2",
+        "published_posts": 12000,
+        "soft_deleted_posts": 200,
+        "sample_author_id": 2,
+        "sample_author_username": "author_01"
+    },
+    "indexes": [
+        {
+            "seq": 0,
+            "name": "posts_user_deleted_created_id_idx",
+            "unique": 0,
+            "origin": "c",
+            "partial": 0
+        }
+    ],
+    "httpRequest": {
+        "method": "GET",
+        "uri": "\/api\/posts?author_id=2",
+        "status": 200,
+        "response_bytes": 57167,
+        "sql_queries_count": 6,
+        "all_sql_queries": [
+            {
+                "sql": "select * from \"users\" where \"users\".\"id\" = ? and \"users\".\"deleted_at\" is null limit 1",
+                "bindings": [
+                    "2"
+                ]
+            },
+            {
+                "sql": "select count(*) as aggregate from \"posts\" where \"user_id\" = ? and \"posts\".\"deleted_at\" is null",
+                "bindings": [
+                    2
+                ]
+            },
+            {
+                "sql": "select * from \"posts\" where \"user_id\" = ? and \"posts\".\"deleted_at\" is null order by \"created_at\" desc, \"id\" desc limit 15 offset 0",
+                "bindings": [
+                    2
+                ]
+            },
+            {
+                "sql": "select * from \"users\" where \"users\".\"id\" in (2) and \"users\".\"deleted_at\" is null",
+                "bindings": []
+            },
+            {
+                "sql": "select \"tags\".*, \"post_tag\".\"post_id\" as \"pivot_post_id\", \"post_tag\".\"tag_id\" as \"pivot_tag_id\" from \"tags\" inner join \"post_tag\" on \"tags\".\"id\" = \"post_tag\".\"tag_id\" where \"post_tag\".\"post_id\" in (11251, 11301, 11351, 11401, 11451, 11501, 11551, 11601, 11651, 11701, 11751, 11801, 11851, 11901, 11951) and \"tags\".\"deleted_at\" is null",
+                "bindings": []
+            },
+            {
+                "sql": "select user_id, COUNT(*) as posts_count from \"posts\" where \"user_id\" in (?) and \"posts\".\"deleted_at\" is null group by \"user_id\"",
+                "bindings": [
+                    2
+                ]
+            }
+        ]
+    },
+    "endpointSqlPlans": [
+        {
+            "sql": "select count(*) as aggregate from \"posts\" where \"user_id\" = ? and \"posts\".\"deleted_at\" is null",
+            "bindings": [
+                2
+            ],
+            "plan": [
+                "SEARCH posts USING COVERING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)"
+            ]
+        },
+        {
+            "sql": "select * from \"posts\" where \"user_id\" = ? and \"posts\".\"deleted_at\" is null order by \"created_at\" desc, \"id\" desc limit 15 offset 0",
+            "bindings": [
+                2
+            ],
+            "plan": [
+                "SEARCH posts USING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)"
+            ]
+        },
+        {
+            "sql": "select user_id, COUNT(*) as posts_count from \"posts\" where \"user_id\" in (?) and \"posts\".\"deleted_at\" is null group by \"user_id\"",
+            "bindings": [
+                2
+            ],
+            "plan": [
+                "SEARCH posts USING COVERING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)"
+            ]
+        }
+    ],
+    "naive": {
+        "queries": 15,
+        "elapsed_ms": 0.762,
+        "posts_on_page": 15,
+        "distinct_authors": 15
+    },
+    "grouped": {
+        "queries": 1,
+        "elapsed_ms": 0.369,
+        "counts_match_naive": true,
+        "sample_author_count": 240
+    },
+    "cold": {
+        "queries": 4,
+        "elapsed_ms": 3.428
+    },
+    "warm": {
+        "queries": 0,
+        "elapsed_ms": 0.044
+    }
+}
