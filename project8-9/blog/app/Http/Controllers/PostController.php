@@ -6,8 +6,10 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\TagResource;
+use App\Http\Resources\UserResource;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Models\User;
 use App\Services\PostMediaService;
 use App\Services\PostService;
 use Illuminate\Http\JsonResponse;
@@ -23,17 +25,23 @@ class PostController extends Controller
         $validated = $request->validate([
             'q' => 'nullable|string',
             'tag' => 'nullable|integer|min:1',
+            'author_id' => 'nullable|integer|min:1',
         ]);
         $query = trim($validated['q'] ?? '');
         $tag = isset($validated['tag']) ? Tag::findOrFail($validated['tag']) : null;
+        $author = isset($validated['author_id']) ? User::findOrFail($validated['author_id']) : null;
         $posts = Post::with(['user', 'tags'])
             ->when($query !== '', fn ($posts) => $posts->where('header', 'like', '%'.$query.'%'))
             ->when($tag, fn ($posts) => $posts->whereHas('tags', fn ($tags) => $tags->whereKey($tag->id)))
+            ->when($author, fn ($posts) => $posts->where('user_id', $author->id))
             ->latest()->orderByDesc('id')
             ->paginate(15)->withQueryString();
 
+        $this->postService->attachAuthorPostCounts($posts->getCollection());
+
         return PostResource::collection($posts)->additional([
             'filter_tag' => $tag ? new TagResource($tag) : null,
+            'filter_author' => $author ? new UserResource($author) : null,
         ]);
     }
 

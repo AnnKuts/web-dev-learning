@@ -23,6 +23,7 @@ class ProfilePostListing
         });
         $response = $next($request);
         Log::info('post_listing_profile', [
+            'uri' => $request->getRequestUri(),
             'elapsed_ms' => round((microtime(true) - $start) * 1000, 3),
             'peak_memory_bytes' => memory_get_peak_usage(true),
             'sql_queries' => $queries,

@@ -1,0 +1,9 @@
+seq  name                               unique  origin  partial
+---  ---------------------------------  ------  ------  -------
+0    posts_user_deleted_created_id_idx  0       c       0      
+QUERY PLAN
+`--SEARCH posts USING COVERING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)
+QUERY PLAN
+`--SEARCH posts USING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)
+QUERY PLAN
+`--SEARCH posts USING COVERING INDEX posts_user_deleted_created_id_idx (user_id=? AND deleted_at=?)

@@ -14,7 +14,7 @@ class TagController extends Controller
     public function __construct(private readonly TagService $tagService) {}
     public function index()
     {
-        $tags = Tag::with('posts')->paginate(15);
+        $tags = Tag::withCount('posts')->paginate(15);
         return TagResource::collection($tags);
     }
 
