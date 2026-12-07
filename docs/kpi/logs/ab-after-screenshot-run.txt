@@ -1,0 +1,48 @@
+Last login: Tue Dec  8 00:12:20 on ttys010
+annkuts@MacBook-Air-2 ~/Studying/Empat/web-dev-learning/project8-9/blog 🐈  % ab -n 200 -c 20 -H "Accept: application/json" "http://127.0.0.1:8797/api/posts?author_id=2"
+This is ApacheBench, Version 2.3 <$Revision: 1923142 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient)
+Completed 100 requests
+Completed 200 requests
+Finished 200 requests
+
+
+Server Software:        
+Server Hostname:        127.0.0.1
+Server Port:            8797
+
+Document Path:          /api/posts?author_id=2
+Document Length:        57252 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.621 seconds
+Complete requests:      200
+Failed requests:        0
+Total transferred:      11502000 bytes
+HTML transferred:       11450400 bytes
+Requests per second:    321.92 [#/sec] (mean)
+Time per request:       62.127 [ms] (mean)
+Time per request:       3.106 [ms] (mean, across all concurrent requests)
+Transfer rate:          18079.89 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       2
+Processing:    18   58   8.8     58      79
+Waiting:       17   57   8.9     58      77
+Total:         18   58   8.8     58      79
+
+Percentage of the requests served within a certain time (ms)
+  50%     58
+  66%     61
+  75%     62
+  80%     64
+  90%     66
+  95%     68
+  98%     74
+  99%     76
+ 100%     79 (longest request)
+annkuts@MacBook-Air-2 ~/Studying/Empat/web-dev-learning/project8-9/blog 🐈  %
