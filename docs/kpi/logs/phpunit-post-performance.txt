@@ -1,0 +1,12 @@
+
+   PASS  Tests\Feature\PostPerformanceTest
+  ✓ recent cache is invalidated after create update and delete           0.21s  
+  ✓ database cache version advances after commit and not after rollback  0.03s  
+  ✓ listing eager loads authors and tags with bounded queries            0.07s  
+  ✓ posts index filters by author id and preserves existing filters      0.04s  
+  ✓ posts index counts author posts with single group by query without…  0.04s  
+  ✓ lab7 benchmark seeder generates deterministic dataset                0.03s  
+
+  Tests:    6 passed (61 assertions)
+  Duration: 0.48s
+

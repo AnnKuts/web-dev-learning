@@ -18,16 +18,30 @@ class ProfilePostListing
 
         $start = microtime(true);
         $queries = 0;
-        DB::listen(function () use (&$queries): void {
+        $logSql = filter_var(getenv('LAB7_LOG_SQL'), FILTER_VALIDATE_BOOLEAN);
+        $captured = [];
+        DB::listen(function ($query) use (&$queries, $logSql, &$captured): void {
             $queries++;
+            if ($logSql) {
+                $captured[] = [
+                    'sql' => $query->sql,
+                    'bindings' => $query->bindings,
+                    'time_ms' => $query->time,
+                ];
+            }
         });
         $response = $next($request);
-        Log::info('post_listing_profile', [
+        $context = [
+            'uri' => $request->getRequestUri(),
             'elapsed_ms' => round((microtime(true) - $start) * 1000, 3),
             'peak_memory_bytes' => memory_get_peak_usage(true),
             'sql_queries' => $queries,
             'status' => $response->getStatusCode(),
-        ]);
+        ];
+        if ($logSql) {
+            $context['queries'] = $captured;
+        }
+        Log::info('post_listing_profile', $context);
 
         return $response;
     }

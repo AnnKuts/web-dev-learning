@@ -17,6 +17,7 @@ class TagResource extends JsonResource
             'can_delete' => $request->user()?->can('delete', $this->resource) ?? false,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+            'posts_count' => $this->whenCounted('posts'),
             'posts' => PostResource::collection($this->whenLoaded('posts')),
         ];
     }

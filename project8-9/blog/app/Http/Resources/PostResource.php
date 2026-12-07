@@ -14,6 +14,10 @@ class PostResource extends JsonResource
             'title' => $this->header,
             'content' => $this->description,
             'author' => $this->whenLoaded('user', fn () => $this->user?->username),
+            'author_posts_count' => $this->when(
+                isset($this->author_posts_count),
+                fn () => (int) $this->author_posts_count
+            ),
             'published_at' => $this->created_at,
             'header' => $this->header,
             'description' => $this->description,

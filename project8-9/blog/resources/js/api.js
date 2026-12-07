@@ -42,10 +42,11 @@ export function getHeaders() {
     return headers;
 }
 
-export async function fetchPosts(page = 1, query = '', signal, tagId) {
+export async function fetchPosts(page = 1, query = '', signal, tagId, authorId) {
     const params = new URLSearchParams({ page });
     if (query) params.set('q', query);
     if (tagId) params.set('tag', tagId);
+    if (authorId) params.set('author_id', authorId);
     return fetch(`/api/posts?${params}`, { headers: getHeaders(), signal });
 }
 

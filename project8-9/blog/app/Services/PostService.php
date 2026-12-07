@@ -49,14 +49,38 @@ class PostService
         });
     }
 
+    public function attachAuthorPostCounts(iterable $posts): void
+    {
+        $collection = collect($posts);
+        $userIds = $collection->pluck('user_id')->filter()->unique()->values();
+
+        if ($userIds->isEmpty()) {
+            return;
+        }
+
+        $counts = Post::query()
+            ->selectRaw('user_id, COUNT(*) as posts_count')
+            ->whereIn('user_id', $userIds)
+            ->groupBy('user_id')
+            ->pluck('posts_count', 'user_id');
+
+        foreach ($collection as $post) {
+            $post->setAttribute('author_posts_count', (int) ($counts[$post->user_id] ?? 0));
+        }
+    }
+
     public function listRecent(int $limit): Collection
     {
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Limit must be between 1 and 100.');
         }
 
-        return Cache::remember('recent_posts:'.Cache::get('recent_posts:version', 0).":{$limit}", 45, fn () => Post::with(['user', 'tags'])->latest()->orderByDesc('id')->limit($limit)->get()
-        );
+        return Cache::remember('recent_posts:'.Cache::get('recent_posts:version', 0).":{$limit}", 45, function () use ($limit): Collection {
+            $posts = Post::with(['user', 'tags'])->latest()->orderByDesc('id')->limit($limit)->get();
+            $this->attachAuthorPostCounts($posts);
+
+            return $posts;
+        });
     }
 
     private function invalidateRecent(): void

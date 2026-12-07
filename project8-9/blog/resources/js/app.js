@@ -1,7 +1,7 @@
 import { initAuth } from './auth.js';
 import { initComments, loadComments } from './comments.js';
 import { initAvatar } from './avatar.js';
-import { initPosts, loadPosts, loadPost, clearPostTagFilter } from './posts.js';
+import { initPosts, loadPosts, loadPost, clearPostTagFilter, clearPostAuthorFilter } from './posts.js';
 import { initPostForms, startEditPost } from './post-form.js';
 import { initTags, loadTags, loadTagsForSelects } from './tags.js';
 import { initUsers, loadUsers } from './users.js';
@@ -92,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (page === 1) {
             document.getElementById('postSearch').value = '';
             clearPostTagFilter();
+            clearPostAuthorFilter();
         }
         if (document.getElementById('postDetail')) {
             document.getElementById('publishedPosts').classList.remove('hidden');

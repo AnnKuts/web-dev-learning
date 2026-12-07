@@ -1,0 +1,7 @@
+QUERY PLAN
+`--SCAN posts
+QUERY PLAN
+|--SCAN posts
+`--USE TEMP B-TREE FOR ORDER BY
+QUERY PLAN
+`--SCAN posts

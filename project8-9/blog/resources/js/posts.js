@@ -22,6 +22,37 @@ export function clearPostTagFilter() {
     document.getElementById('postTagFilter')?.classList.add('hidden');
 }
 
+export function clearPostAuthorFilter() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('author_id');
+    window.history.replaceState(null, '', url);
+    document.getElementById('postAuthorFilter')?.classList.add('hidden');
+}
+
+function formatAuthorPostsCount(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return `${count} стаття`;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} статті`;
+    return `${count} статей`;
+}
+
+function renderAuthorLink(user, count) {
+    const avatar = user?.avatar_url
+        ? `<img src="${escapeHtml(user.avatar_url)}" alt="" loading="lazy" class="h-6 w-6 rounded-full object-cover">`
+        : '<i class="fa-solid fa-user text-slate-500" aria-hidden="true"></i>';
+    const name = escapeHtml(user?.username || 'Невідомий');
+    const countBadge = typeof count === 'number'
+        ? `<span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Опублікованих статей автора">${escapeHtml(formatAuthorPostsCount(count))}</span>`
+        : '';
+
+    if (user?.id) {
+        return `<span class="inline-flex items-center gap-1.5"><a href="/?author_id=${user.id}" data-action="filter-author" data-author-id="${user.id}" title="Показати всі статті автора ${name}" class="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-indigo-600 hover:underline transition-colors">${avatar}<span>${name}</span></a>${countBadge}</span>`;
+    }
+
+    return `<span class="inline-flex items-center gap-1.5 font-medium text-slate-600">${avatar}<span>${name}</span>${countBadge}</span>`;
+}
+
 function getPostExcerpt(description) {
     const characters = Array.from(description.replace(/\s+/g, ' ').trim());
     return characters.length > 240 ? `${characters.slice(0, 240).join('').trimEnd()}…` : characters.join('');
@@ -57,7 +88,7 @@ export async function loadPost(id) {
         header.textContent = post.header;
         description.textContent = post.description;
         meta.innerHTML = `
-            <span class="inline-flex items-center gap-1">${post.user?.avatar_url ? `<img src="${escapeHtml(post.user.avatar_url)}" alt="" loading="lazy" class="h-6 w-6 rounded-full object-cover">` : '<i class="fa-solid fa-user" aria-hidden="true"></i>'}${escapeHtml(post.user?.username || 'Невідомий')}</span>
+            ${renderAuthorLink(post.user, post.author_posts_count)}
             <span><i class="fa-regular fa-clock mr-1" aria-hidden="true"></i>${new Date(post.created_at).toLocaleString('uk-UA')}</span>
         `;
         tags.innerHTML = (post.tags || []).map(tag => `<a href="/?tag=${tag.id}" data-action="filter-tag" class="hover:underline">#${escapeHtml(tag.tag_name)}</a>`).join(' ');
@@ -93,13 +124,22 @@ export async function loadPosts(page = currentPostPage) {
     const request = new AbortController();
     postsRequest = request;
     const query = document.getElementById('postSearch')?.value.trim() || '';
-    const tagId = new URLSearchParams(window.location.search).get('tag');
+    const searchParams = new URLSearchParams(window.location.search);
+    const tagId = searchParams.get('tag');
+    const authorId = searchParams.get('author_id');
     const tagFilter = document.getElementById('postTagFilter');
     const tagLabel = document.getElementById('postTagLabel');
+    const authorFilter = document.getElementById('postAuthorFilter');
+    const authorLabel = document.getElementById('postAuthorLabel');
     tagFilter?.classList.toggle('hidden', !tagId);
     if (tagLabel) {
         tagLabel.textContent = tagId ? 'Тег' : '';
         tagLabel.removeAttribute('title');
+    }
+    authorFilter?.classList.toggle('hidden', !authorId);
+    if (authorLabel) {
+        authorLabel.textContent = authorId ? 'Автор' : '';
+        authorLabel.removeAttribute('title');
     }
 
     currentPostsMap.clear();
@@ -107,19 +147,30 @@ export async function loadPosts(page = currentPostPage) {
     container.innerHTML = '<div class="p-8 text-center text-slate-400">Завантаження статей...</div>';
 
     try {
-        const res = await fetchPosts(page, query, request.signal, tagId);
+        const res = await fetchPosts(page, query, request.signal, tagId, authorId);
         const json = await readResponse(res);
         if (request.signal.aborted) return;
         if (tagLabel && json.filter_tag) {
             tagLabel.textContent = `#${json.filter_tag.tag_name}`;
             tagLabel.title = tagLabel.textContent;
         }
+        if (authorLabel && json.filter_author) {
+            authorLabel.textContent = json.filter_author.username;
+            authorLabel.title = `Автор: ${json.filter_author.username}`;
+        }
         const posts = json.data || [];
         currentPostsMap.clear();
         posts.forEach(p => currentPostsMap.set(p.id, p));
 
         if (posts.length === 0) {
-            container.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white border border-slate-200 rounded-2xl">${query ? 'За цим заголовком статей не знайдено.' : tagId ? 'За цим тегом статей поки немає.' : 'Статей поки немає. Створіть першу!'}</div>`;
+            const emptyMessage = query
+                ? 'За цим заголовком статей не знайдено.'
+                : authorId
+                    ? 'У цього автора статей поки немає.'
+                    : tagId
+                        ? 'За цим тегом статей поки немає.'
+                        : 'Статей поки немає. Створіть першу!';
+            container.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white border border-slate-200 rounded-2xl">${emptyMessage}</div>`;
             if (pagination) pagination.innerHTML = '';
             return;
         }
@@ -140,8 +191,8 @@ export async function loadPosts(page = currentPostPage) {
                             `).join('')}
                         </div>
 
-                        <div class="flex items-center space-x-3 text-xs text-slate-400">
-                            <span class="inline-flex items-center gap-1 font-medium text-slate-600">${post.user?.avatar_url ? `<img src="${escapeHtml(post.user.avatar_url)}" alt="" loading="lazy" class="h-6 w-6 rounded-full object-cover">` : '<i class="fa-solid fa-user text-slate-500"></i>'}${escapeHtml(post.user?.username || 'Невідомий')}</span>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                            ${renderAuthorLink(post.user, post.author_posts_count)}
                             <span><i class="fa-regular fa-clock mr-1 text-slate-400"></i>${new Date(post.created_at).toLocaleString('uk-UA')}</span>
                         </div>
                     </div>
@@ -175,8 +226,39 @@ export function initPosts(onEdit, onTagSelected) {
         if (button.dataset.action === 'filter-tag') {
             if (document.getElementById('postDetail') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            window.history.replaceState(null, '', button.href);
-            document.getElementById('postSearch').value = '';
+            const targetUrl = new URL(button.href, window.location.origin);
+            const currentUrl = new URL(window.location.href);
+            const nextTag = targetUrl.searchParams.get('tag');
+            if (nextTag) {
+                currentUrl.searchParams.set('tag', nextTag);
+            } else {
+                currentUrl.searchParams.delete('tag');
+            }
+            window.history.replaceState(null, '', currentUrl);
+            const searchInput = document.getElementById('postSearch');
+            if (searchInput) searchInput.value = '';
+            onTagSelected();
+            return;
+        }
+        if (button.dataset.action === 'filter-author') {
+            if (document.getElementById('postDetail') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const targetUrl = new URL(button.href, window.location.origin);
+            const currentUrl = new URL(window.location.href);
+            const nextAuthor = targetUrl.searchParams.get('author_id');
+            if (nextAuthor) {
+                currentUrl.searchParams.set('author_id', nextAuthor);
+            } else {
+                currentUrl.searchParams.delete('author_id');
+            }
+            window.history.replaceState(null, '', currentUrl);
+            onTagSelected();
+            return;
+        }
+        if (button.dataset.action === 'clear-author-filter') {
+            if (document.getElementById('postDetail') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            clearPostAuthorFilter();
             onTagSelected();
             return;
         }

@@ -1,0 +1,27 @@
+Migrating isolated SQLite database: /private/tmp/lab7-blog.sqlite
+
+   INFO  Preparing database.  
+
+  Creating migration table ....................................... 3.26ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table ........................... 2.34ms DONE
+  0001_01_01_000001_create_cache_table ........................... 1.26ms DONE
+  0001_01_01_000002_create_jobs_table ............................ 1.99ms DONE
+  2026_03_02_213628_create_posts_table ........................... 2.68ms DONE
+  2026_03_02_213659_create_tags_table ............................ 0.56ms DONE
+  2026_03_02_213817_create_post_tag_table ........................ 1.30ms DONE
+  2026_03_04_091450_create_personal_access_tokens_table .......... 1.40ms DONE
+  2026_11_09_230000_add_user_id_to_tags_table .................... 7.54ms DONE
+  2026_11_10_000000_index_posts_user_id .......................... 0.42ms DONE
+  2026_11_11_000000_add_google_authentication .................... 5.18ms DONE
+  2026_11_12_000000_create_comments_table ........................ 0.76ms DONE
+  2026_11_12_000001_add_media_tables ............................. 1.55ms DONE
+  2026_11_13_000000_optimize_posts_author_listing_index .......... 0.84ms DONE
+
+  Database\Seeders\DevUserSeeder ..................................... RUNNING  
+  Database\Seeders\DevUserSeeder ................................. 232 ms DONE  
+
+Lab7 seed completed: 51 users, 20 tags, 12000 published posts, 200 soft-deleted posts (sample author_01 id=2).
+Ready! Isolated DB path: /private/tmp/lab7-blog.sqlite

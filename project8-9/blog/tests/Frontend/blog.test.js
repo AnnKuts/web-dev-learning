@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach, expect, vi } from 'vitest';
 import { saveArticleDraft, restoreArticleDraft, DRAFT_STORAGE_KEY } from '../../resources/js/storage.js';
 import { createPost, updatePost, fetchAllTags, readResponse, setAuth, clearAuth } from '../../resources/js/api.js';
 import { initPostForms, startEditPost, addFilesToSelection, optimizeImageFile, getSelectedFiles } from '../../resources/js/post-form.js';
-import { loadPosts, loadPost } from '../../resources/js/posts.js';
+import { loadPosts, loadPost, initPosts } from '../../resources/js/posts.js';
 import { escapeHtml } from '../../resources/js/ui.js';
 
 beforeEach(() => {
@@ -473,4 +473,62 @@ test('article cards render edit and delete icons only for the article author', a
     expect(articles[0].querySelector('[data-action="delete-post"][data-id="10"]')).not.toBeNull();
     expect(articles[1].querySelector('[data-action="edit-post"]')).toBeNull();
     expect(articles[1].querySelector('[data-action="delete-post"]')).toBeNull();
+});
+
+test('clicking author name filters posts by author_id and displays author article count', async () => {
+    window.history.replaceState(null, '', '/');
+    document.body.innerHTML = `
+        <div id="postAuthorFilter" class="hidden">
+            <span id="postAuthorLabel"></span>
+            <a href="/" data-action="clear-author-filter">Clear</a>
+        </div>
+        <input id="postSearch" value="">
+        <div id="postsList"></div>
+        <div id="postsPagination"></div>
+    `;
+
+    const allPosts = [
+        {
+            id: 1,
+            header: 'Стаття автора 1',
+            description: 'Опис першої статті достатньої довжини.',
+            created_at: '2026-01-01T12:00:00Z',
+            user: { id: 2, username: 'author_01' },
+            author_posts_count: 240,
+            tags: [],
+        },
+    ];
+
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+        if (url.includes('author_id=2')) {
+            return Response.json({
+                data: allPosts,
+                filter_author: { id: 2, username: 'author_01' },
+                meta: { last_page: 1 },
+            });
+        }
+        return Response.json({ data: allPosts, filter_author: null, meta: { last_page: 1 } });
+    }));
+
+    const onFilter = vi.fn(() => loadPosts(1));
+    initPosts(vi.fn(), onFilter);
+    await loadPosts(1);
+
+    const authorLink = document.querySelector('[data-action="filter-author"]');
+    expect(authorLink).not.toBeNull();
+    expect(authorLink.getAttribute('href')).toBe('/?author_id=2');
+    expect(document.getElementById('postsList').textContent).toContain('240 статей');
+
+    authorLink.click();
+    await vi.waitFor(() => {
+        expect(document.getElementById('postAuthorLabel').textContent).toBe('author_01');
+    });
+    expect(fetch).toHaveBeenCalledWith('/api/posts?page=1&author_id=2', expect.anything());
+    expect(document.getElementById('postAuthorFilter').classList.contains('hidden')).toBe(false);
+
+    document.querySelector('[data-action="clear-author-filter"]').click();
+    await vi.waitFor(() => {
+        expect(document.getElementById('postAuthorFilter').classList.contains('hidden')).toBe(true);
+    });
+    expect(window.location.search).toBe('');
 });
